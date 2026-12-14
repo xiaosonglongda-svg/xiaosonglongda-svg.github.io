@@ -1,0 +1,671 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>精算ノート</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* 片手で使う業務アプリ：上にタブ、中身は大きな入力と1つの決定ボタン */
+:root{--bg:#F3F5F4;--card:#FFFFFF;--ink:#111816;--sub:#5D6B66;--line:#DDE3E0;--acc:#0E6B5C;--accInk:#FFFFFF;--soft:#EBF0EE;--ok:#0F7A4E;--warn:#A85A00;--ng:#C62828;
+  --font:"Noto Sans JP",-apple-system,"Hiragino Sans",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0C1110;--card:#141B19;--ink:#E6EEEB;--sub:#93A39D;--line:#25302D;--acc:#3FC2A8;--accInk:#062019;--soft:#1B2422;--ok:#4FD49A;--warn:#F2B04A;--ng:#FF7A7A;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0C1110;--card:#141B19;--ink:#E6EEEB;--sub:#93A39D;--line:#25302D;--acc:#3FC2A8;--accInk:#062019;--soft:#1B2422;--ok:#4FD49A;--warn:#F2B04A;--ng:#FF7A7A;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.6;max-width:600px;margin:0 auto;padding-block:16px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.n{font-variant-numeric:tabular-nums}
+h1{font-size:20px;margin:0 0 12px;font-weight:800}
+.sub{color:var(--sub);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.tab{flex:1 1 0;min-width:0;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:12px 3px;font:700 14px var(--font);cursor:pointer;white-space:nowrap}
+.pv{display:block;width:100%;height:auto;margin-top:14px;border-radius:12px;border:1px solid var(--line);background:#fff}
+.tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{flex:1 1 0;min-width:0;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:10px;padding:11px 6px;font:700 15px var(--font);cursor:pointer}
+.seg button.on{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+label{display:block;font-size:13px;font-weight:700;color:var(--sub);margin:14px 0 6px}
+input,select,textarea{width:100%;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:12px;padding:13px;font:18px var(--font)}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+textarea{min-height:240px;font-size:16px;line-height:1.8}
+.big{font-size:22px;font-weight:800;text-align:right}
+.btn{border:0;background:var(--acc);color:var(--accInk);border-radius:12px;padding:15px 16px;font:800 17px var(--font);cursor:pointer;width:100%;margin-top:16px}
+.btn.g{background:var(--soft);color:var(--ink);border:1px solid var(--line);font-size:15px;padding:12px;margin-top:10px}
+.btn.s{width:auto;margin:0;padding:8px 12px;font-size:13px}
+.btn:disabled{opacity:.5}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .nm{font-weight:800}
+.row .am{font-weight:800;text-align:right}
+.warn{color:var(--warn);font-size:13px;font-weight:700}
+.err{color:var(--ng);font-weight:700}
+details{margin-top:12px}
+summary{font-size:14px;font-weight:700;color:var(--sub);cursor:pointer}
+#mask{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:9}
+#mask.on{display:flex}
+#modal{background:var(--card);color:var(--ink);width:100%;max-width:600px;border-radius:18px 18px 0 0;max-height:92vh;overflow:auto;padding-block:18px calc(26px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#modal h2{font-size:18px;margin:0 0 6px}
+.who{font-size:22px;font-weight:800;margin:4px 0 8px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px;display:none;z-index:10;max-width:90vw;text-align:center}
+.live{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--soft);border:1px solid var(--line);font-size:14px}.live b{font-size:18px;margin-right:auto}.live button{border:0;border-radius:10px;padding:9px 12px;background:var(--ink);color:var(--bg);font-weight:800;font-size:14px}
+.glink{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:800;font-size:15px;text-decoration:none}
+.chk{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:700;font-size:15px}.chk small{display:block;font-weight:500;font-size:13px;color:var(--sub)}.chk input{width:22px;height:22px;flex:none;accent-color:var(--acc)}
+</style>
+<div id="root"><div class="card sub">読み込み中…</div></div>
+<div id="mask"><div id="modal"></div></div>
+<div id="toast"></div>
+<script>
+(function () {
+'use strict';
+var SS_KEY = 'seisan_store_ss';   // 自店舗のスプレッドシートID（この端末に保存）
+var SS_ID = 'this';   // このスプレッドシート専用（Apps Script）
+var SHEETS = 'Google Sheets';
+var MCP = null, B = null, tab = 'input', busy = false;
+var IN = { kind: 'sc', date: '', name: '', qty: '', site: '', rate: '' };
+var SUM = { name: '', mode: 'month', day: '', month: '', year: '' };
+var IMG = { to: 'scout', name: '', month: '', blob: null, det: true, ex: {} };
+var ALL = '__ALL__';   // スカウト：全員まとめ
+var DL = null;   // 画像の保存（LINEへの共有）
+
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function yenS(n) { var v = Math.round(n || 0); return (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('ja-JP') + '円'; }
+function num(n) { return Math.round(n || 0).toLocaleString('ja-JP'); }
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+function jstNow() { var d = new Date(Date.now() + 9 * 3600e3); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()); }
+function today() { return jstNow().slice(0, 10); }
+function addDays(s, n) { var p = s.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)).toISOString().slice(0, 10); }
+function md(s) { var p = String(s || '').split('-'); return p.length < 3 ? '' : (+p[1]) + '/' + (+p[2]); }
+var WD = ['日', '月', '火', '水', '木', '金', '土'];
+function wd(s) { var p = s.split('-'); return WD[new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay()]; }
+function val(s) { var t = String(s == null ? '' : s).replace(/[−‐－ー]/g, '-').replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }).replace(/[^0-9.\-]/g, ''); var v = parseFloat(t); return isFinite(v) ? v : 0; }
+function pct(s) { var t = String(s == null ? '' : s); var v = val(t); if (!v) return 0; return (t.indexOf('%') >= 0 || v > 1) ? v / 100 : v; }
+function day(s) { var m = String(s || '').match(/(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/); return m ? m[1] + '-' + pad(+m[2]) + '-' + pad(+m[3]) : ''; }
+function serialOf(d) { var p = d.split('-'); return Math.round((Date.UTC(+p[0], +p[1] - 1, +p[2]) - Date.UTC(1899, 11, 30)) / 864e5); }
+function toast(t) { var e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function () { e.style.display = 'none'; }, 3200); }
+function openModal(h) { $('modal').innerHTML = h; $('mask').classList.add('on'); }
+function closeModal() { $('mask').classList.remove('on'); }
+function all(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+function copyFrom(ta) {
+  var done = function () { toast('コピーしました。LINEに貼り付けてください'); };
+  var fallback = function () { ta.focus(); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('文章を長押しして、コピーしてください'); } };
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(ta.value).then(done, fallback); return; } } catch (e) {}
+  fallback();
+}
+function mcpMsg(e) {
+  if (e && e.code === 'tool_error' && /暗証番号/.test(e.message || '')) { try { localStorage.removeItem('seisan_pin'); } catch (x) {} return '暗証番号が違います。ページを開き直してください。'; }
+  var c = e && e.code;
+  if (c === 'needs_reauth') return 'Googleスプレッドシートの再接続が必要です（claude.ai の 設定 → コネクタ）。';
+  if (c === 'server_not_connected') return 'Google Sheets のコネクタがつながっていません（claude.ai の 設定 → コネクタ）。';
+  if (c === 'approval_required' || c === 'not_granted') return 'スプレッドシートを使う許可が必要です。もう一度押して「許可」してください。';
+  if (c === 'tool_error') return 'スプレッドシートからエラーが返りました：' + ((e && e.message) || '');
+  return 'うまくいきませんでした（' + (c || 'エラー') + '）。少し待ってからもう一度押してください。';
+}
+
+/* ═══ スプレッドシートを読む・書く ═══ */
+function getVals(range) {
+  return MCP.callTool(SHEETS, 'get_values', { spreadsheetId: SS_ID, range: range }).then(function (r) {
+    var p = r && r.payload; if (typeof p === 'string') { try { p = JSON.parse(p); } catch (e) { p = null; } }
+    if (p && p.content && p.content.values) p = p.content;
+    return (p && p.values) || [];
+  });
+}
+function setVal(range, v) { return MCP.callTool(SHEETS, 'update_values', { spreadsheetId: SS_ID, range: range, values: v }); }
+function firstEmpty(sheet) {
+  return getVals("'" + sheet + "'!A2:A10000").then(function (rows) {
+    for (var i = 0; i < rows.length; i++) { if (String((rows[i] || [])[0] || '').trim() === '') return i + 2; }
+    return rows.length + 2;
+  });
+}
+function loadAll() {
+  return Promise.all([
+    getVals("'設定_キャスト'!A2:K300"),
+    getVals("'計算_StripChat'!A2:L"), getVals("'計算_国内'!A2:J"),
+    getVals("'設定_レート'!A2:B2"), getVals("'設定_国内料率'!A2:A40")
+  ]).then(build);
+}
+/* 金額はスプレッドシートの計算結果をそのまま使う（計算ルールは変えない） */
+function build(v) {
+  var casts = v[0].map(function (r, i) { return { row: i + 2, name: String(r[0] || '').trim(), belong: String(r[2] || '').trim(), sc: pct(r[3]), jp: pct(r[6]), state: String(r[7] || '').trim(), fee: feeP(r[10]), scout: String(r[4] || '').trim() === 'あり', srate: pct(r[5]) }; }).filter(function (c) { return c.name; });
+  var E = {}; casts.forEach(function (c) { E[c.name] = { list: [] }; });
+  function push(name, e) { if (E[name]) E[name].list.push(e); }
+  v[1].forEach(function (r) {
+    var name = String(r[1] || '').trim(), d = day(r[0]); if (!d || !E[name]) return;
+    var pd = String(r[11] || '').toUpperCase() === 'TRUE';   // 支払済も表示する（印つき）
+    push(name, { paid: pd, d: d, k: 'sc', txt: num(val(r[2])) + 'トークン', amt: Math.round(val(r[6])), tok: Math.round(val(r[2])), sale: Math.round(val(r[5])), sb: Math.round(val(r[7])), rate: val(r[4]) });
+  });
+  v[2].forEach(function (r) {
+    var name = String(r[1] || '').trim(), d = day(r[0]); if (!d || !E[name]) return;
+    var pd = String(r[9] || '').toUpperCase() === 'TRUE';   // 支払済も表示する（印つき）
+    push(name, { paid: pd, d: d, k: 'jp', txt: String(r[2] || '') + ' ' + num(val(r[3])) + 'pt', amt: Math.round(val(r[6])), pt: Math.round(val(r[3])) });
+  });
+  casts.forEach(function (c) {
+    var e = E[c.name];
+    e.list.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+  });
+  return { casts: casts, E: E, std: val((v[3][0] || [])[0]), live: val((v[3][0] || [])[1]), sites: v[4].map(function (r) { return String((r || [])[0] || '').trim(); }).filter(Boolean) };
+}
+function reload() {
+  if (!SS_ID) { B = { setup: true }; render(); return Promise.resolve(); }
+  B = null; render();
+  return loadAll().then(function (b) { B = b; render(); }).catch(function (e) { B = { error: mcpMsg(e) }; render(); });
+}
+
+
+/* 最初の設定：自店舗のスプレッドシートを登録する */
+function ssIdOf(t) { t = String(t || '').trim(); var m = t.match(/\/d\/([a-zA-Z0-9_-]{20,})/); if (m) return m[1]; return /^[a-zA-Z0-9_-]{20,}$/.test(t) ? t : ''; }
+function changeSS() { if (!window.confirm('スプレッドシートを選び直しますか？（入力したデータは消えません）')) return; SS_ID = ''; try { localStorage.removeItem(SS_KEY); } catch (e) {} reload(); }
+function renderSetup(v) {
+  var h = '<div class="card"><div class="nm" style="font-weight:800;font-size:18px">はじめに：自分のお店のスプレッドシートを登録</div>';
+  h += '<div class="sub" style="margin-top:6px">「配信事業管理（店舗用）」をコピーして作った、自分のスプレッドシートを開き、上のアドレス（URL）をコピーして下に貼ってください。1回だけでOKです。</div>';
+  h += '<label for="ssurl">スプレッドシートのURL</label><input id="ssurl" placeholder="https://docs.google.com/spreadsheets/d/..." autocomplete="off">';
+  h += '<button class="btn" id="ssok">登録する</button><div id="ssmsg" class="sub" style="margin-top:10px"></div></div>';
+  h += '<div class="sub">使う前に：claude.ai の 設定 → コネクタ で「Google Sheets」をつないでおいてください。</div>';
+  v.innerHTML = h;
+  $('ssok').onclick = function () {
+    var id = ssIdOf($('ssurl').value), msg = $('ssmsg');
+    if (!id) { msg.className = 'err'; msg.textContent = 'URLが読み取れません。スプレッドシートのアドレスをそのまま貼ってください。'; return; }
+    if (!MCP) { msg.className = 'err'; msg.textContent = 'Google Sheets のコネクタが使えません。claude.ai の 設定 → コネクタ でつないでから、もう一度開いてください。'; return; }
+    $('ssok').disabled = true; msg.className = 'sub'; msg.textContent = '確認しています…';
+    var old = SS_ID; SS_ID = id;
+    getVals("'設定_キャスト'!A1:A1").then(function (r) {
+      if (!r.length || String((r[0] || [])[0] || '').indexOf('源氏名') < 0) throw { code: 'not_template' };
+      try { localStorage.setItem(SS_KEY, id); } catch (e) {}
+      toast('登録しました'); reload();
+    }).catch(function (e) {
+      SS_ID = old; $('ssok').disabled = false; msg.className = 'err';
+      msg.textContent = (e && e.code === 'not_template') ? 'このスプレッドシートは「配信事業管理（店舗用）」の形になっていません。コピーしたファイルのURLを貼ってください。' : mcpMsg(e);
+    });
+  };
+}
+
+/* ═══ 画面 ═══ */
+function render() {
+  $('root').innerHTML = '<h1>精算ノート</h1><div class="tabs">' +
+    [['input', '入力する'], ['sum', '文章で送る'], ['img', '画像で送る'], ['list', '今月の一覧']].map(function (t) { return '<button class="tab' + (tab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div><div id="view"></div>';
+  all('[data-tab]').forEach(function (b) { b.onclick = function () { tab = b.getAttribute('data-tab'); render(); }; });
+  var v = $('view');
+  if (!B) { v.innerHTML = '<div class="card sub">スプレッドシートを読み込み中…</div>'; return; }
+  if (B.setup) { renderSetup(v); return; }
+  if (B.error) { v.innerHTML = '<div class="card"><div class="err">' + esc(B.error) + '</div><button class="btn" id="rl">もう一度読み込む</button></div>'; $('rl').onclick = reload; return; }
+  if (tab === 'input') renderInput(v); else if (tab === 'sum') renderSum(v); else if (tab === 'img') renderImg(v); else renderList(v);
+}
+function castsFor(k) { return B.casts.filter(function (c) { return (k === 'sc' ? (c.belong === 'StripChat' || c.belong === '両方') : k === 'jp' ? (c.belong === '国内' || c.belong === '両方') : true) && c.state !== '退店'; }); }
+function castOptions(list, cur) { return '<option value="">選んでください</option>' + list.map(function (c) { return '<option' + (cur === c.name ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join(''); }
+
+/* 入力する */
+function renderInput(v) {
+  if (!IN.date) IN.date = today();
+  var list = castsFor(IN.kind);
+  if (IN.name && !list.some(function (c) { return c.name === IN.name; })) IN.name = '';
+  var h = '<div class="card"><div class="seg"><button data-k="sc"' + (IN.kind === 'sc' ? ' class="on"' : '') + '>StripChat</button><button data-k="jp"' + (IN.kind === 'jp' ? ' class="on"' : '') + '>国内</button></div>';
+  h += '<label for="idate">日付</label><div class="seg" style="margin-bottom:8px"><button data-d="0">今日</button><button data-d="-1">昨日</button></div><input type="date" id="idate" value="' + esc(IN.date) + '">';
+  h += '<label for="iname">名前</label><select id="iname">' + castOptions(list, IN.name) + '</select>';
+  if (IN.kind === 'jp') h += '<label for="isite">サイト</label><select id="isite"><option value="">選んでください</option>' + B.sites.map(function (x) { return '<option' + (IN.site === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>';
+  h += '<label for="iqty">' + (IN.kind === 'sc' ? 'トークン' : '総額ポイント') + '</label><input id="iqty" class="big" inputmode="numeric" placeholder="数字だけ" value="' + esc(IN.qty) + '">';
+  if (IN.kind === 'sc') {
+    if (B.live) h += '<div class="live"><span>今日のドル円</span><b class="n">' + B.live.toFixed(2) + '円</b><button type="button" id="iuse">' + Math.floor(B.live) + '円で計算</button></div>';
+    h += '<a class="glink" href="https://www.google.com/search?q=%E6%9C%AC%E6%97%A5%E3%81%AE%E3%83%89%E3%83%AB%E5%86%86" target="_blank" rel="noopener">今日のドル円を見る（Google）↗</a>';
+  }
+  var cc = IN.name ? B.casts.filter(function (x) { return x.name === IN.name; })[0] : null;
+  if (cc && IN.kind === 'sc') h += '<label class="chk"><input type="checkbox" id="ifee"' + (cc.fee ? ' checked' : '') + '><span>プラットフォーム手数料1%を引く<small>' + esc(cc.name) + ' さんの設定（スプレッドシートと連動）</small></span></label>';
+  if (IN.kind === 'sc') h += '<details' + (IN.rate ? ' open' : '') + '><summary>ドル円を変える（ふだんは空でOK・いまは ' + (B.std || '未設定') + '円・小数は切り捨て）</summary><input id="irate" inputmode="decimal" placeholder="空なら ' + (B.std || '') + '円" value="' + esc(IN.rate) + '" style="margin-top:8px;text-align:right"></details>';
+  h += '<button class="btn" id="isave">保存する</button></div>';
+  h += '<div class="sub">保存すると、スプレッドシートに1行足されます。報酬は今まで通り自動で計算されます。</div>';
+  v.innerHTML = h;
+  all('[data-k]').forEach(function (b) { b.onclick = function () { IN.kind = b.getAttribute('data-k'); render(); }; });
+  all('[data-d]').forEach(function (b) { b.onclick = function () { IN.date = addDays(today(), +b.getAttribute('data-d')); $('idate').value = IN.date; }; });
+  $('idate').onchange = function () { IN.date = $('idate').value; };
+  $('iname').onchange = function () { IN.name = $('iname').value; render(); };
+  if ($('isite')) $('isite').onchange = function () { IN.site = $('isite').value; };
+  $('iqty').oninput = function () { IN.qty = $('iqty').value; };
+  if ($('irate')) $('irate').oninput = function () { IN.rate = $('irate').value; };
+  if ($('iuse')) $('iuse').onclick = function () { IN.rate = String(Math.floor(B.live)); render(); toast(IN.rate + '円で計算します'); };
+  if ($('ifee')) $('ifee').onchange = function () { setFee(IN.name, $('ifee').checked); };
+  $('isave').onclick = confirmInput;
+}
+function confirmInput() {
+  var qty = Math.round(val(IN.qty)), rate = Math.floor(val(IN.rate)), sc = IN.kind === 'sc';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(IN.date)) { toast('日付を選んでください'); return; }
+  if (!IN.name) { toast('名前を選んでください'); return; }
+  if (!sc && !IN.site) { toast('サイトを選んでください'); return; }
+  if (!(qty > 0)) { toast((sc ? 'トークン' : 'ポイント') + 'を数字で入れてください'); return; }
+  if (sc && String(IN.rate).trim() && !(rate >= 50 && rate <= 400)) { toast('ドル円は50〜400の数字で入れてください'); return; }
+  var h = '<h2>この内容で保存しますか？</h2><div class="who">' + esc(IN.name) + ' さん</div>';
+  if (IN.date > today()) h += '<div class="warn">⚠ 未来の日付（' + md(IN.date) + '）になっています。合っているか確認してください。</div>';
+  var dup = (B.E[IN.name] ? B.E[IN.name].list : []).filter(function (x) { return x.d === IN.date && x.k === (sc ? 'sc' : 'jp'); });
+  if (dup.length) h += '<div class="warn">⚠ この日の記録がすでに' + dup.length + '件あります（' + esc(dup.map(function (x) { return x.txt; }).join('、')) + '）。二重入力でないか確認してください。</div>';
+  h += '<div class="row"><span>日付</span><span>' + md(IN.date) + '（' + wd(IN.date) + '）</span></div>';
+  if (!sc) h += '<div class="row"><span>サイト</span><span>' + esc(IN.site) + '</span></div>';
+  h += '<div class="row"><span>' + (sc ? 'トークン' : 'ポイント') + '</span><span class="n am">' + num(qty) + '</span></div>';
+  if (sc && rate) h += '<div class="row"><span>ドル円</span><span class="n">' + rate + '円</span></div>';
+  var fc = B.casts.filter(function (x) { return x.name === IN.name; })[0];
+  if (sc && fc && fc.fee) h += '<div class="row"><span>手数料</span><span>1%引く（まとめで合計から）</span></div>';
+  h += '<button class="btn" id="cok">保存する</button><button class="btn g" id="cno">やめる</button>';
+  openModal(h);
+  $('cno').onclick = closeModal;
+  $('cok').onclick = function () {
+    if (busy) return; busy = true;
+    $('cok').disabled = true; $('cok').textContent = '保存しています…';
+    var sheet = sc ? '入力_StripChat' : '入力_国内', name = IN.name, date = IN.date;
+    var row = sc ? [serialOf(date), name, qty, rate ? rate : ''] : [serialOf(date), name, IN.site, qty];
+    var cc = B.casts.filter(function (x) { return x.name === name; })[0] || {};
+    firstEmpty(sheet).then(function (n) {
+      return setVal("'" + sheet + "'!A" + n + ':D' + n, [row]);
+    })
+      .then(function () { IN.qty = ''; IN.rate = ''; return loadAll(); })
+      .then(function (b) {
+        busy = false; B = b; render();
+        var e = b.E[name], last = e && e.list.filter(function (x) { return x.k === (sc ? 'sc' : 'jp') && x.d === date; }).pop();
+        openModal('<h2>保存しました</h2><div class="who">' + esc(name) + ' さん</div>' +
+          (last ? '<div class="row"><span>' + md(last.d) + '　' + esc(last.txt) + '</span><span class="am n">報酬 ' + yenS(last.amt) + '</span></div>' : '') +
+          (sc && last && fee1(name) ? '<div class="row"><span>手数料1%を引くと</span><span class="n">' + yenS(last.amt - Math.floor(last.amt * 0.01)) + '</span></div>' : '') +
+          '<button class="btn" id="goSum">この人のまとめを見る</button><button class="btn g" id="cl">閉じる</button>');
+        $('cl').onclick = closeModal;
+        $('goSum').onclick = function () { closeModal(); SUM.name = name; SUM.mode = 'month'; SUM.month = date.slice(0, 7); tab = 'sum'; render(); };
+      }).catch(function (e) {
+        busy = false; $('cok').disabled = false; $('cok').textContent = '保存する';
+        var c = e && e.code;
+        toast(c === 'server_unavailable' || c === 'upstream_error' ? '通信が不安定でした。スプレッドシートに入ったか確認してから、必要なら入れ直してください' : mcpMsg(e));
+      });
+  };
+}
+
+/* まとめて送る */
+function feeP(x) { var t = String(x == null ? '' : x).trim().toUpperCase(); if (x === true || t === 'TRUE') return 0.01; if (t === '' || t === 'FALSE') return 0; var p = pct(x); return p > 0 && p < 0.2 ? p : 0; }
+function feeOf(c, list) {
+  if (!c || !c.fee) return 0;
+  var earn = list.filter(function (x) { return x.k === 'sc'; }).reduce(function (a, x) { return a + x.amt; }, 0);
+  return earn > 0 ? Math.floor(earn * c.fee) : 0;
+}
+function periodOf() {
+  var t = today();
+  if (SUM.mode === 'day') { var d = SUM.day || t, q = d.split('-'); return { from: d, to: d, title: (+q[0]) + '年' + (+q[1]) + '月' + (+q[2]) + '日の精算', by: 'line' }; }
+  if (SUM.mode === 'year') { var y = SUM.year || t.slice(0, 4); return { from: y + '-01-01', to: y + '-12-31', title: y + '年の精算', by: 'month' }; }
+  var m = SUM.month || t.slice(0, 7), p = m.split('-');
+  return { from: m + '-01', to: m + '-31', title: (+p[0]) + '年' + (+p[1]) + '月の精算', by: 'line' };
+}
+function summary(name) {
+  var e = B.E[name], P = periodOf();
+  var list = e.list.filter(function (x) { return x.d >= P.from && x.d <= P.to; });
+  var c = B.casts.filter(function (x) { return x.name === name; })[0] || {};
+  var L = ['【' + P.title + '】' + name + ' さん'];
+  if (!list.length) L.push('この期間の記録はありません');
+  if (P.by === 'month') {
+    var mm = {};
+    list.forEach(function (x) { var k = x.d.slice(5, 7); (mm[k] = mm[k] || []).push(x); });
+    Object.keys(mm).sort().forEach(function (k) { L.push((+k) + '月　' + yenS(mm[k].reduce(function (a, x) { return a + x.amt; }, 0))); });
+  } else {
+    list.forEach(function (x) { L.push(md(x.d) + '　' + x.txt + '　' + yenS(x.amt) + (x.paid ? '（支払済）' : '')); });
+  }
+  var tot = list.reduce(function (a, x) { return a + x.amt; }, 0), fee = feeOf(c, list);
+  var rt = [];
+  function eff(k, base) { var a = 0, b = 0; list.forEach(function (x) { if (x.k === k) { a += x.amt; b += (k === 'sc' ? x.sale : x.pt) || 0; } }); return b > 0 && Math.abs(a / b - base) < 0.005; }
+  if (list.some(function (x) { return x.k === 'sc'; }) && c.sc && eff('sc', c.sc)) rt.push((c.belong === '両方' ? 'StripChat ' : '') + Math.round(c.sc * 100) + '%');
+  if (list.some(function (x) { return x.k === 'jp'; }) && c.jp && eff('jp', c.jp)) rt.push((c.belong === '両方' ? '国内 ' : '') + Math.round(c.jp * 100) + '%');
+  if (list.length) {
+    L.push('────────');
+    L.push('合計　' + yenS(tot));
+    if (rt.length) L.push('報酬率　' + rt.join('・'));
+    if (fee) { L.push('プラットフォーム手数料' + (Math.round(c.fee * 1000) / 10) + '%　−' + yenS(fee)); L.push('お受け取り額　' + yenS(tot - fee)); }
+    var pl = list.filter(function (x) { return x.paid; }), ul = list.filter(function (x) { return !x.paid; });
+    if (pl.length && ul.length) {
+      var un = ul.reduce(function (a, x) { return a + x.amt; }, 0) - feeOf(c, ul);
+      L.push('うち支払済　−' + yenS((tot - fee) - un));
+      L.push('これからのお支払い　' + yenS(un));
+    } else if (pl.length) L.push('（お支払い済みです）');
+  }
+  return { text: L.join('\n'), empty: !list.length };
+}
+function renderSum(v) {
+  var t = today();
+  var sl = B.casts.filter(function (c) { return c.state !== '退店' || (B.E[c.name] && B.E[c.name].list.length); });
+  var h = '<div class="card"><label for="sname" style="margin-top:0">名前</label><select id="sname"><option value="">選んでください</option>' + sl.map(function (c) { return '<option value="' + esc(c.name) + '"' + (SUM.name === c.name ? ' selected' : '') + '>' + esc(c.name) + (c.state === '退店' ? '（退店）' : '') + '</option>'; }).join('') + '</select>';
+  h += '<label>期間</label><div class="seg"><button data-m="day"' + (SUM.mode === 'day' ? ' class="on"' : '') + '>日</button><button data-m="month"' + (SUM.mode === 'month' ? ' class="on"' : '') + '>月</button><button data-m="year"' + (SUM.mode === 'year' ? ' class="on"' : '') + '>年</button></div>';
+  if (SUM.mode === 'day') h += '<input type="date" id="sday" value="' + esc(SUM.day || t) + '" style="margin-top:8px">';
+  if (SUM.mode === 'month') h += '<input type="month" id="smonth" value="' + esc(SUM.month || t.slice(0, 7)) + '" style="margin-top:8px">';
+  if (SUM.mode === 'year') { var y0 = +t.slice(0, 4), ys = []; for (var y = y0; y >= 2026; y--) ys.push(y); h += '<select id="syear" style="margin-top:8px">' + ys.map(function (y) { return '<option' + (String(y) === (SUM.year || String(y0)) ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select>'; }
+  if (SUM.name) {
+    var c = B.casts.filter(function (x) { return x.name === SUM.name; })[0] || {};
+    var s = summary(SUM.name);
+    h += '<label class="chk"><input type="checkbox" id="sfee"' + (c.fee ? ' checked' : '') + '>プラットフォーム手数料1%を引く（StripChat分だけ・国内は引きません）</label>';
+    h += '<div class="sub" style="margin-top:8px">支払済にチェックした日は（支払済）と表示し、これからのお支払い額を分けて出します</div>';
+    h += '<label for="stext">LINEで送る文章</label><textarea id="stext" readonly>' + esc(s.text) + '</textarea>';
+    h += '<button class="btn" id="scopy"' + (s.empty ? ' disabled' : '') + '>文章をコピー</button>';
+  } else h += '<div class="sub" style="margin-top:12px">名前を選ぶと、LINEで送る文章がここに出ます。</div>';
+  h += '</div>';
+  v.innerHTML = h;
+  $('sname').onchange = function () { SUM.name = $('sname').value; render(); };
+  all('[data-m]').forEach(function (b) { b.onclick = function () { SUM.mode = b.getAttribute('data-m'); render(); }; });
+  if ($('sday')) $('sday').onchange = function () { SUM.day = $('sday').value; render(); };
+  if ($('smonth')) $('smonth').onchange = function () { SUM.month = $('smonth').value; render(); };
+  if ($('syear')) $('syear').onchange = function () { SUM.year = $('syear').value; render(); };
+  if ($('scopy')) $('scopy').onclick = function () { copyFrom($('stext')); };
+  if ($('sfee')) $('sfee').onchange = function () { setFee(SUM.name, $('sfee').checked); };
+}
+function setFee(name, on) {
+  var c = B.casts.filter(function (x) { return x.name === name; })[0]; if (!c || busy) return;
+  busy = true; var old = c.fee; c.fee = on ? 0.01 : 0;
+  render();
+  setVal("'設定_キャスト'!K" + c.row, [[!!on]]).then(function () { busy = false; toast(name + ' さん：手数料1%を' + (on ? '引く' : '引かない') + 'にしました'); })
+    .catch(function (e) { busy = false; c.fee = old; render(); toast(mcpMsg(e)); });
+}
+function fee1(name) { var c = B && B.casts.filter(function (x) { return x.name === name; })[0]; return c ? c.fee : 0; }
+
+/* 画像で送る（スカウト用・キャスト用の明細を画像にする） */
+var FONT = '"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic","Meiryo",sans-serif';
+function imgMonth() { var m = IMG.month || today().slice(0, 7), p = m.split('-'); return { m: m, y: +p[0], mo: +p[1], last: new Date(Date.UTC(+p[0], +p[1], 0)).getUTCDate(), from: m + '-01', to: m + '-31' }; }
+function imgRows(name) {
+  var M = imgMonth(), e = B.E[name]; if (!e) return [];
+  return e.list.filter(function (x) { return x.d >= M.from && x.d <= M.to && (IMG.to !== 'scout' || (x.k === 'sc' && x.sb > 0)); });
+}
+function imgCasts() {
+  return B.casts.filter(function (c) { return imgRows(c.name).length; });
+}
+function imgData() {
+  var c = B.casts.filter(function (x) { return x.name === IMG.name; })[0] || {}, rows = imgRows(IMG.name), M = imgMonth();
+  var days = {}; rows.forEach(function (x) { days[x.d] = 1; });
+  var d = { c: c, rows: rows, M: M, days: Object.keys(days).length };
+  d.tok = rows.reduce(function (a, x) { return a + (x.tok || 0); }, 0);
+  d.sale = rows.reduce(function (a, x) { return a + (x.sale || 0); }, 0);
+  d.sb = rows.reduce(function (a, x) { return a + (x.sb || 0); }, 0);
+  d.tot = rows.reduce(function (a, x) { return a + x.amt; }, 0);
+  d.fee = feeOf(c, rows);
+  return d;
+}
+function yenM(n) { return '¥' + num(n); }
+function ymd(s) { return String(s || '').replace(/-/g, '/'); }
+function scoutText(d) {
+  var L = ['【スカウト報酬のお知らせ】', '紹介キャスト：　' + d.c.name + ' さん', '対象期間：　' + d.M.y + '/' + d.M.mo + '/1〜' + d.M.mo + '/' + d.M.last, '────────', '【日別の明細】', '日付｜トークン｜総売上｜ドル円｜スカウト報酬｜女の子報酬'];
+  d.rows.forEach(function (x) { L.push(ymd(x.d) + '｜' + num(x.tok) + '｜' + yenM(x.sale) + '｜' + Math.round(x.rate) + '円｜' + yenM(x.sb) + '｜' + yenM(x.amt)); });
+  L.push('────────', '【月のキャスト合計】', '総売上　' + yenM(d.sale), '女の子報酬　' + yenM(d.tot), 'スカウトバック　' + yenM(d.sb));
+  return L.join('\n');
+}
+function allData() {
+  var M = imgMonth(), cand = imgCasts().map(function (c) {
+    var rows = imgRows(c.name);
+    return { c: c, rows: rows, sale: rows.reduce(function (a, x) { return a + (x.sale || 0); }, 0), tot: rows.reduce(function (a, x) { return a + x.amt; }, 0), sb: rows.reduce(function (a, x) { return a + (x.sb || 0); }, 0) };
+  }).filter(function (e) { return e.sb > 0; }).sort(function (a, b) { return b.sb - a.sb; });
+  return { M: M, all: true, details: IMG.det, cand: cand, list: cand.filter(function (e) { return !IMG.ex[e.c.name]; }) };
+}
+function scoutAllText(D) {
+  var L = ['【スカウト報酬 月まとめ】', '対象期間：　' + D.M.y + '/' + D.M.mo + '/1〜' + D.M.mo + '/' + D.M.last, '────────'];
+  if (D.details) D.list.forEach(function (e, i) {
+    if (i) L.push('');
+    L.push('■ ' + e.c.name + ' さん', '日付｜トークン｜総売上｜ドル円｜スカウト報酬｜女の子報酬');
+    e.rows.forEach(function (x) { L.push(ymd(x.d) + '｜' + num(x.tok) + '｜' + yenM(x.sale) + '｜' + Math.round(x.rate) + '円｜' + yenM(x.sb) + '｜' + yenM(x.amt)); });
+  });
+  if (D.details) L.push('────────');
+  L.push('【キャスト別の合計】');
+  var s1 = 0, s2 = 0, s3 = 0;
+  D.list.forEach(function (e) { s1 += e.sale; s2 += e.tot; s3 += e.sb; L.push(e.c.name + '　総売上 ' + yenM(e.sale) + '｜女の子報酬 ' + yenM(e.tot) + '｜スカウトバック ' + yenM(e.sb)); });
+  L.push('────────', '【月のキャスト合計】', '総売上　' + yenM(s1), '女の子報酬　' + yenM(s2), 'スカウトバック　' + yenM(s3));
+  return L.join('\n');
+}
+/* スカウト用の画像。1人分：日別＋月のキャスト合計。全員まとめ：キャストごとの日別＋キャスト別の合計＋月のキャスト合計 */
+function drawScout(D) {
+  var W = 1080, P = 64, RH = 78, A = '#B4690E', T = '#FDF3E6', K = '#13201D', G = '#5D6B66', INK = '#111816';
+  /* iPhoneで画像が作れる大きさ（約1600万画素）を超えないようにする */
+  var MAXH = 15000, cut = false;
+  function est(det) { var n = D.list.reduce(function (a, e) { return a + (det ? e.rows.length : 0); }, 0); return 1300 + n * RH + D.list.length * (det ? 260 : 0) + D.list.length * 70 + 500; }
+  if (D.all && D.details && est(true) > MAXH) { D = { M: D.M, all: true, details: false, list: D.list }; cut = true; }
+  var MAXR = Math.floor((MAXH - 1800) / RH);
+  var cv = document.createElement('canvas'); cv.width = W; cv.height = Math.min(MAXH, est(D.details));
+  var x = cv.getContext('2d');
+  function f(sz, w) { x.font = (w || '400') + ' ' + sz + 'px ' + FONT; }
+  function tx(s, X, Y, sz, w, col, al, maxW) {
+    f(sz, w); if (maxW) { while (x.measureText(s).width > maxW && sz > 14) { sz -= 1; f(sz, w); } }
+    x.fillStyle = col; x.textAlign = al || 'left'; x.textBaseline = 'alphabetic'; x.fillText(s, X, Y);
+  }
+  function rr(X, Y, w, h, r, col) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); x.fillStyle = col; x.fill(); }
+  function sec(t, Y) { x.fillStyle = A; x.fillRect(P, Y - 30, 8, 36); tx(t, P + 22, Y, 32, '800', INK); }
+  var L0 = P + 22, R = W - P - 22, C = [[395, 118], [574, 165], [684, 96], [848, 150], [R, 136]];
+  function dayTable(rows, y) {
+    rr(P, y, W - 2 * P, 64, 14, K);
+    tx('日付', L0, y + 42, 24, '700', '#FFFFFF');
+    ['トークン', '総売上', 'ドル円', 'スカウト報酬', '女の子報酬'].forEach(function (h, i) { tx(h, C[i][0], y + 42, 24, '700', '#FFFFFF', 'right', C[i][1]); });
+    y += 64;
+    var more = rows.length > MAXR ? rows.length - (MAXR - 1) : 0;
+    (more ? rows.slice(0, MAXR - 1) : rows).forEach(function (r, i) {
+      if (i % 2) { x.fillStyle = '#F6F8F7'; x.fillRect(P, y, W - 2 * P, RH); }
+      var b = y + 50;
+      tx(ymd(r.d), L0, b, 29, '700', INK, 'left', 180);
+      tx(num(r.tok), C[0][0], b, 29, '500', INK, 'right', C[0][1]);
+      tx(yenM(r.sale), C[1][0], b, 29, '500', INK, 'right', C[1][1]);
+      tx(Math.round(r.rate) + '円', C[2][0], b, 29, '500', INK, 'right', C[2][1]);
+      tx(yenM(r.sb), C[3][0], b, 30, '800', A, 'right', C[3][1]);
+      tx(yenM(r.amt), C[4][0], b, 29, '500', INK, 'right', C[4][1]);
+      y += RH;
+    });
+    if (more) { tx('ほか ' + more + '件（下の合計に含まれています。全件は文章でコピーできます）', L0, y + 50, 26, '700', G, 'left', W - 2 * P - 44); y += RH; }
+    x.fillStyle = K; x.fillRect(P, y + 6, W - 2 * P, 4);
+    return y + 10;
+  }
+  var all = D.all, sale = 0, girl = 0, sb = 0;
+  D.list.forEach(function (e) { sale += e.sale; girl += e.tot; sb += e.sb; });
+  x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, W, cv.height);
+  x.fillStyle = K; x.fillRect(0, 0, W, 250); x.fillStyle = A; x.fillRect(0, 250, W, 8);
+  tx('SCOUT REPORT', P, 84, 28, '700', '#F2C27A');
+  tx(all ? 'スカウト報酬 月まとめ' : 'スカウト報酬 明細書', P, 158, 62, '800', '#FFFFFF');
+  tx(D.M.y + '年' + D.M.mo + '月分（' + D.M.y + '/' + pad(D.M.mo) + '/01〜' + D.M.y + '/' + pad(D.M.mo) + '/' + D.M.last + '）', P, 216, 32, '500', '#C9D6D2');
+  var y = 258 + 78;
+  if (!all) {
+    tx('紹介キャスト', P, y, 30, '700', G);
+    y += 70; tx(D.list[0].c.name + ' さん', P, y, 58, '800', INK, 'left', W - 2 * P);
+    y += 92; sec('日別の明細', y); y = dayTable(D.list[0].rows, y + 26);
+  } else {
+    tx('紹介キャスト ' + D.list.length + '人分', P, y, 32, '700', G);
+    if (cut) { y += 52; tx('※日別の明細が多いため合計のみの画像です（日別は1人ずつの画像・文章で送れます）', P, y, 24, '700', A, 'left', W - 2 * P); }
+    if (D.details) {
+      y += 40;
+      D.list.forEach(function (e) {
+        y += 50; rr(P, y, W - 2 * P, 70, 16, T); tx('■ ' + e.c.name + ' さん', P + 24, y + 48, 34, '800', A, 'left', W - 2 * P - 48);
+        y = dayTable(e.rows, y + 84);
+      });
+    }
+    y += 96; sec('キャスト別の合計', y); y += 26;
+    var K1 = [[560, 200], [770, 190], [R, 200]];
+    rr(P, y, W - 2 * P, 64, 14, K);
+    tx('キャスト', L0, y + 42, 24, '700', '#FFFFFF');
+    ['総売上', '女の子報酬', 'スカウトバック'].forEach(function (h, i) { tx(h, K1[i][0], y + 42, 24, '700', '#FFFFFF', 'right', K1[i][1]); });
+    y += 64;
+    D.list.forEach(function (e, i) {
+      if (i % 2) { x.fillStyle = '#F6F8F7'; x.fillRect(P, y, W - 2 * P, 72); }
+      var b = y + 47;
+      tx(e.c.name, L0, b, 30, '800', INK, 'left', 300);
+      tx(yenM(e.sale), K1[0][0], b, 30, '500', INK, 'right', K1[0][1]);
+      tx(yenM(e.tot), K1[1][0], b, 30, '500', INK, 'right', K1[1][1]);
+      tx(yenM(e.sb), K1[2][0], b, 31, '800', A, 'right', K1[2][1]);
+      y += 72;
+    });
+    x.fillStyle = K; x.fillRect(P, y + 6, W - 2 * P, 4); y += 10;
+  }
+  y += 96; sec('月のキャスト合計', y); y += 28;
+  var gw = (W - 2 * P - 40) / 3;
+  [['総売上（円）', sale, '#F3F5F4', INK], ['女の子報酬（円）', girl, '#F3F5F4', INK], ['スカウトバック（円）', sb, T, A]].forEach(function (c, i) {
+    var X = P + i * (gw + 20); rr(X, y, gw, 160, 20, c[2]);
+    tx(c[0], X + gw / 2, y + 56, 25, '700', i === 2 ? A : G, 'center', gw - 24);
+    tx(yenM(c[1]), X + gw / 2, y + 122, i === 2 ? 46 : 42, '800', c[3], 'center', gw - 28);
+  });
+  y += 160 + 64; tx('発行日 ' + ymd(today()), R, y, 24, '500', '#8A9893', 'right');
+  y += 50;
+  var out = document.createElement('canvas'); out.width = W; out.height = Math.min(y, cv.height);
+  out.getContext('2d').drawImage(cv, 0, 0);
+  return out;
+}
+function drawImg(d) {
+  if (IMG.to === 'scout') return drawScout(d.all ? d : { M: d.M, all: false, details: true, list: [{ c: d.c, rows: d.rows, sale: d.sale, tot: d.tot, sb: d.sb }] });
+  var sc = false, W = 1080, P = 64, RH = 80;
+  var A = sc ? '#B4690E' : '#0E6B5C', T = sc ? '#FDF3E6' : '#E7F3F0', K = '#13201D', G = '#5D6B66';
+  var MAXR = Math.floor((15000 - 1600) / RH), more = d.rows.length > MAXR ? d.rows.length - (MAXR - 1) : 0;
+  var cv = document.createElement('canvas'); cv.width = W; cv.height = Math.min(15000, 900 + d.rows.length * RH + 600);
+  var x = cv.getContext('2d');
+  function f(sz, w) { x.font = (w || '400') + ' ' + sz + 'px ' + FONT; }
+  function tx(s, X, Y, sz, w, col, al, maxW) {
+    f(sz, w); if (maxW) { while (x.measureText(s).width > maxW && sz > 16) { sz -= 2; f(sz, w); } }
+    x.fillStyle = col; x.textAlign = al || 'left'; x.textBaseline = 'alphabetic'; x.fillText(s, X, Y);
+  }
+  function rr(X, Y, w, h, r, col) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); x.fillStyle = col; x.fill(); }
+  function yen(n) { return yenS(n); }
+  x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, W, cv.height);
+  /* 見出し */
+  x.fillStyle = K; x.fillRect(0, 0, W, 250); x.fillStyle = A; x.fillRect(0, 250, W, 8);
+  tx(sc ? 'SCOUT REPORT' : 'PAYMENT STATEMENT', P, 84, 28, '700', sc ? '#F2C27A' : '#7FD6C3');
+  tx(sc ? 'スカウト報酬 明細書' : '報酬 明細書', P, 158, 62, '800', '#FFFFFF');
+  tx(d.M.y + '年' + d.M.mo + '月分（' + d.M.mo + '/1〜' + d.M.mo + '/' + d.M.last + '）', P, 216, 32, '500', '#C9D6D2');
+  var y = 258 + 78;
+  tx(sc ? '紹介キャスト' : 'お名前', P, y, 30, '700', G);
+  y += 70; tx(d.c.name + ' さん', P, y, 58, '800', '#111816', 'left', W - 2 * P);
+  y += 44;
+  /* 合計（いちばん大きく） */
+  rr(P, y, W - 2 * P, 210, 26, T);
+  tx(sc ? 'スカウト報酬 合計' : 'お受け取り額', P + 40, y + 66, 32, '800', A);
+  tx(yen(sc ? d.sb : d.tot - d.fee), P + 40, y + 172, 100, '800', '#111816', 'left', W - 2 * P - 80);
+  y += 210 + 30;
+  /* 3つの要点 */
+  var ch = sc ? [['稼働日数', d.days + '日'], ['総売上', yen(d.sale)], ['スカウト率', Math.round((d.c.srate || 0) * 100) + '%']]
+              : [['稼働日数', d.days + '日'], ['報酬合計', yen(d.tot)], ['手数料1%', d.fee ? '−' + yen(d.fee) : 'なし']];
+  var gw = (W - 2 * P - 40) / 3;
+  ch.forEach(function (c, i) { var X = P + i * (gw + 20); rr(X, y, gw, 146, 20, '#F3F5F4'); tx(c[0], X + gw / 2, y + 54, 26, '700', G, 'center'); tx(c[1], X + gw / 2, y + 112, 40, '800', '#111816', 'center', gw - 28); });
+  y += 146 + 50;
+  /* 明細の表 */
+  var R = W - P - 28, C1 = sc ? 480 : 300, C2 = 760;
+  rr(P, y, W - 2 * P, 66, 14, K);
+  tx('日付', P + 28, y + 44, 26, '700', '#FFFFFF');
+  if (sc) { tx('トークン', C1, y + 44, 26, '700', '#FFFFFF', 'right'); tx('売上', C2, y + 44, 26, '700', '#FFFFFF', 'right'); tx('スカウト報酬', R, y + 44, 26, '700', '#FFFFFF', 'right'); }
+  else { tx('内容', C1, y + 44, 26, '700', '#FFFFFF'); tx('報酬', R, y + 44, 26, '700', '#FFFFFF', 'right'); }
+  y += 66;
+  (more ? d.rows.slice(0, MAXR - 1) : d.rows).forEach(function (r, i) {
+    if (i % 2) { x.fillStyle = '#F6F8F7'; x.fillRect(P, y, W - 2 * P, RH); }
+    var b = y + 52;
+    tx(md(r.d) + '（' + wd(r.d) + '）', P + 28, b, 32, '700', '#111816');
+    if (sc) { tx(num(r.tok), C1, b, 32, '500', '#111816', 'right'); tx(yen(r.sale), C2, b, 32, '500', '#111816', 'right'); tx(yen(r.sb), R, b, 34, '800', A, 'right'); }
+    else { tx(r.txt, C1, b, 30, '500', '#111816', 'left', R - 230 - C1); tx(yen(r.amt), R, b, 34, '800', '#111816', 'right'); }
+    y += RH;
+  });
+  if (more) { tx('ほか ' + more + '件（合計に含まれています）', P + 28, y + 52, 28, '700', G); y += RH; }
+  x.fillStyle = K; x.fillRect(P, y + 6, W - 2 * P, 4); y += 10;
+  /* 合計の行 */
+  function line(label, value, big, col) { y += big ? 84 : 70; tx(label, P + 28, y, big ? 36 : 30, '800', big ? '#111816' : G); tx(value, R, y, big ? 46 : 32, '800', col || '#111816', 'right'); }
+  if (sc) {
+    y += 76; tx('合計', P + 28, y, 34, '800', '#111816'); tx(num(d.tok), C1, y, 32, '700', '#111816', 'right'); tx(yen(d.sale), C2, y, 32, '700', '#111816', 'right'); tx(yen(d.sb), R, y, 42, '800', A, 'right');
+  } else {
+    line('報酬合計', yen(d.tot));
+    if (d.fee) line('プラットフォーム手数料1%', '−' + yen(d.fee), false, '#C62828');
+    line('お受け取り額', yen(d.tot - d.fee), true, A);
+  }
+  y += 70; tx('発行日 ' + today().replace(/-/g, '/'), R, y, 24, '500', '#8A9893', 'right');
+  y += 50;
+  var out = document.createElement('canvas'); out.width = W; out.height = y;
+  out.getContext('2d').drawImage(cv, 0, 0);
+  return out;
+}
+function renderImg(v) {
+  var t = today(); if (!IMG.month) IMG.month = t.slice(0, 7);
+  var sc = IMG.to === 'scout', list = imgCasts();
+  if (IMG.name && !(sc && IMG.name === ALL) && !list.some(function (c) { return c.name === IMG.name; })) IMG.name = '';
+  var h = '<div class="card"><label style="margin-top:0">だれに送る？</label><div class="seg"><button data-to="scout"' + (sc ? ' class="on"' : '') + '>スカウトへ</button><button data-to="cast"' + (!sc ? ' class="on"' : '') + '>キャストへ</button></div>';
+  h += '<label for="imonth">月</label><input type="month" id="imonth" value="' + esc(IMG.month) + '">';
+  h += '<label for="iname2">' + (sc ? '紹介したキャスト' : 'キャスト') + '</label>';
+  if (!list.length) h += '<div class="sub">' + (sc ? 'この月にスカウトバックがあるキャストはいません。' : 'この月の記録はありません。') + '</div>';
+  else h += '<select id="iname2">' + castOptions(list, IMG.name).replace('</option>', '</option>' + (sc ? '<option value="' + ALL + '"' + (IMG.name === ALL ? ' selected' : '') + '>★ 全員まとめ（月まとめ）</option>' : '')) + '</select>';
+  var d = null, isAll = sc && IMG.name === ALL;
+  if (isAll) {
+    d = allData();
+    h += '<label>入れるキャスト</label>' + d.cand.map(function (e, i) { return '<label class="chk" style="margin-top:6px"><input type="checkbox" data-ex="' + i + '"' + (IMG.ex[e.c.name] ? '' : ' checked') + '><span>' + esc(e.c.name) + '<small>スカウトバック ' + yenM(e.sb) + '</small></span></label>'; }).join('');
+    h += '<label class="chk"><input type="checkbox" id="idet"' + (IMG.det ? ' checked' : '') + '><span>日別の明細も入れる</span></label>';
+    if (!d.list.length) { h += '<div class="sub" style="margin-top:12px">キャストを1人以上選んでください。</div>'; d = null; }
+  }
+  if (IMG.name && (!isAll || d)) {
+    if (!isAll) d = imgData();
+    h += '<img id="ipv" class="pv" alt="明細の画像">';
+    if (DL) h += '<button class="btn" id="isv" disabled>画像を作っています…</button>';
+    h += '<div class="sub" style="margin-top:8px">' + (DL ? '保存を押すと、LINEなどにそのまま送れます。うまくいかないときは、上の画像をスクリーンショットして送ってください。' : '上の画像をスクリーンショットして送ってください（長押しで保存できる場合もあります）。') + '</div>';
+    if (sc) h += '<details><summary>文章でも送る</summary><textarea id="itext" readonly style="margin-top:8px">' + esc(isAll ? scoutAllText(d) : scoutText(d)) + '</textarea><button class="btn g" id="icopy">文章をコピー</button></details>';
+  } else if (list.length && !isAll) h += '<div class="sub" style="margin-top:12px">キャストを選ぶと、明細の画像がここに出ます。</div>';
+  h += '</div>';
+  v.innerHTML = h;
+  all('[data-to]').forEach(function (b) { b.onclick = function () { IMG.to = b.getAttribute('data-to'); IMG.name = ''; render(); }; });
+  $('imonth').onchange = function () { IMG.month = $('imonth').value || t.slice(0, 7); render(); };
+  if ($('iname2')) $('iname2').onchange = function () { IMG.name = $('iname2').value; render(); };
+  if ($('icopy')) $('icopy').onclick = function () { copyFrom($('itext')); };
+  if (isAll) {
+    var cand = allData().cand;
+    all('[data-ex]').forEach(function (b) { b.onchange = function () { var n = cand[+b.getAttribute('data-ex')].c.name; if (b.checked) delete IMG.ex[n]; else IMG.ex[n] = 1; render(); }; });
+    $('idet').onchange = function () { IMG.det = $('idet').checked; render(); };
+  }
+  if (!d) return;
+  IMG.blob = null;
+  var cv = drawImg(d), fn = isAll ? 'スカウト月まとめ_' + d.M.y + '年' + d.M.mo + '月.png' : (sc ? 'スカウト明細_' : '報酬明細_') + d.c.name + '_' + d.M.y + '年' + d.M.mo + '月.png';
+  $('ipv').src = cv.toDataURL('image/png');
+  if (!DL) return;
+  cv.toBlob(function (b) {
+    IMG.blob = b; var s = $('isv'); if (!s) return;
+    if (!b) { s.textContent = '画像を作れませんでした'; return; }
+    s.disabled = false; s.textContent = '画像を保存する（LINEで送れます）';
+    s.onclick = function () {
+      if (!IMG.blob) return;
+      DL.save({ filename: fn, data: IMG.blob }).then(function (r) { toast(r && r.status === 'delivered' ? '送りました' : '保存しました'); }, function (e) {
+        var c = e && e.code; if (c === 'declined') return;
+        toast(c === 'rate_limited' ? '少し待ってから、もう一度押してください' : '保存できませんでした。上の画像をスクリーンショットして送ってください');
+      });
+    };
+  }, 'image/png');
+}
+
+/* 今月の一覧（キャストごとの今月の報酬） */
+function renderList(v) {
+  var m = today().slice(0, 7), mm = m.split('-');
+  var rows = B.casts.map(function (c) {
+    var list = B.E[c.name].list.filter(function (x) { return x.d.slice(0, 7) === m; });
+    var tot = list.reduce(function (a, x) { return a + x.amt; }, 0), fee = feeOf(c, list);
+    var ul = list.filter(function (x) { return !x.paid; }), un = ul.reduce(function (a, x) { return a + x.amt; }, 0) - feeOf(c, ul);
+    return { c: c, n: list.length, tot: tot, fee: fee, un: un };
+  });
+  var on = rows.filter(function (r) { return r.n; }).sort(function (a, b) { return b.tot - a.tot; });
+  var all2 = on.reduce(function (a, r) { return a + r.tot - r.fee; }, 0);
+  var h = '<div class="card"><div class="row"><span class="nm">' + (+mm[1]) + '月の精算額の合計<div class="sub">' + on.length + '人</div></span><span class="am n" style="font-size:22px">' + yenS(all2) + '</span></div></div><div class="card">';
+  if (!on.length) h += '<div class="sub">今月の記録はまだありません。</div>';
+  on.forEach(function (r) {
+    h += '<div class="row"><div><div class="nm">' + esc(r.c.name) + '</div><div class="sub">' + r.n + '回' + (r.fee ? '・手数料1% −' + yenS(r.fee) : '') + (r.un > 0 ? '・未払い ' + yenS(r.un) : '・支払済') + '</div></div><div class="am"><div class="n">' + yenS(r.tot - r.fee) + '</div><button class="btn s" data-sum="' + esc(r.c.name) + '" style="margin-top:4px">文章</button> <button class="btn s" data-img="' + esc(r.c.name) + '" style="margin-top:4px">画像</button></div></div>';
+  });
+  h += '</div><button class="btn g" id="rl">読み直す</button>';
+  v.innerHTML = h;
+  all('[data-sum]').forEach(function (b) { b.onclick = function () { SUM.name = b.getAttribute('data-sum'); SUM.mode = 'month'; SUM.month = m; tab = 'sum'; render(); }; });
+  all('[data-img]').forEach(function (b) { b.onclick = function () { IMG.to = 'cast'; IMG.name = b.getAttribute('data-img'); IMG.month = m; tab = 'img'; render(); }; });
+  $('rl').onclick = reload;
+}
+var PINV = '';
+var EXEC = 'https://script.google.com/macros/s/AKfycbwitPOwQZUCa7_Lsli-z6cHfjo7L-jWH7OPSy_UKJR_omL_hk3bDEPOvdNI9btJHhWSzw/exec';
+function gas(tool, range, values) {
+  var p = values
+    ? fetch(EXEC, { method: 'POST', credentials: 'omit', redirect: 'follow', body: JSON.stringify({ tool: tool, range: range, values: values, pin: PINV }) })
+    : fetch(EXEC + '?api=' + encodeURIComponent(tool) + '&range=' + encodeURIComponent(range || '') + '&pin=' + encodeURIComponent(PINV) + '&t=' + Date.now(), { credentials: 'omit', redirect: 'follow' });
+  return p.then(function (r) { return r.json(); }).then(function (o) {
+    if (!o || !o.ok) throw { code: 'tool_error', message: (o && o.error) || '通信できませんでした' };
+    return o.values;
+  });
+}
+var SHIM = { callTool: function (server, tool, args) {
+  return gas(tool, args.range, args.values || null).then(function (v) { return { payload: { values: v || [] } }; });
+} };
+function askPin(msg) {
+  $('root').innerHTML = '<h1>精算ノート</h1><div class="card"><label for="pin" style="margin-top:0">暗証番号</label><input id="pin" type="password" inputmode="numeric" autocomplete="off"><button class="btn" id="pinok">開く</button><div id="pinmsg" class="err" style="margin-top:10px"></div></div>';
+  if (msg) $('pinmsg').textContent = msg;
+  $('pinok').onclick = function () {
+    PINV = String($('pin').value || '').trim(); MCP = SHIM; $('pinok').disabled = true;
+    getVals("'設定_キャスト'!A1:A1").then(function () { try { localStorage.setItem('seisan_pin', PINV); } catch (e) {} reload(); })
+      .catch(function () { askPin('暗証番号が違います'); });
+  };
+}
+function start() {
+  gas('needPin').then(function (need) {
+    if (!need) { MCP = SHIM; reload(); return; }
+    var saved = ''; try { saved = localStorage.getItem('seisan_pin') || ''; } catch (e) {}
+    if (!saved) { askPin(''); return; }
+    PINV = saved; MCP = SHIM;
+    getVals("'設定_キャスト'!A1:A1").then(reload).catch(function () { try { localStorage.removeItem('seisan_pin'); } catch (e) {} askPin(''); });
+  }).catch(function () { $('root').innerHTML = '<div class="card err">読み込めませんでした。通信状況を確認して、ページを開き直してください。</div>'; });
+}
+start();
+})();
+</script>
+
+</body></html>
